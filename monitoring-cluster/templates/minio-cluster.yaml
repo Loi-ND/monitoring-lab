@@ -1,0 +1,134 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.minioServiceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    app: {{ .Values.minioLabel }}
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: api
+      protocol: TCP
+      port: 9000
+      targetPort: 9000
+    - name: console
+      protocol: TCP
+      port: 9001
+      targetPort: 9001
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.minioLabel }}
+  namespace: {{ .Values.namespace }}
+spec:
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: {{ .Values.minioLabel }}
+  serviceName: {{ .Values.minioServiceName }}
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.minioLabel }}
+    spec:
+      containers:
+        - name: {{ .Values.minioLabel }}
+          image: {{ .Values.minioImage }}
+          args: 
+            - /workspace/minio
+            - server
+            - http://minio-{0...1}.minio-node.minio.svc.cluster.local/data/{1...2}
+            - --console-address
+            - :9001
+          resources:
+            limits:
+              memory: 512Mi
+              cpu: 500m
+            requests:
+              memory: 512Mi
+              cpu: 500m
+          ports:
+            - name: api
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
+          volumeMounts:
+            - name: data
+              mountPath: /data/1
+              subPath: "1"
+            - name: data
+              mountPath: /data/2
+              subPath: "2"
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: {{ .Values.storageClassName }}
+        accessModes: 
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 5Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.nginxServiceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    app: {{ .Values.nginxLabel }}
+  ports:
+  - name: api
+    protocol: TCP
+    port: 9000
+    targetPort: 9000
+  - name: console
+    protocol: TCP
+    port: 9001
+    targetPort: 9001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.nginxLabel }}
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Values.nginxLabel }}
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.nginxLabel }}
+    spec:
+      containers:
+        - name: {{ .Values.nginxLabel }}
+          image: {{ .Values.nginxImage}}
+          resources:
+            limits:
+              memory: 256Mi
+              cpu: 500m
+            requests:
+              memory: 256Mi
+              cpu: 500m
+          ports:
+            - name: api
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
+          volumeMounts:
+            - name: nginx-volume
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+      volumes:
+        - name: nginx-volume
+          configMap:
+            name: {{ .Values.nginxCmName }}

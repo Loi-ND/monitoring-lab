@@ -1,0 +1,13 @@
+storageNode: desktop-worker
+storageClassName: local-storage
+
+namespace: minio
+minioLabel: minio
+minioServiceName: minio-node
+nginxLabel: nginx
+nginxServiceName: minio-lb
+
+minioImage: loind31/minio:v0
+nginxImage: nginx:1.27-alpine
+
+nginxCmName: nginx-conf
