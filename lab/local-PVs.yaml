@@ -19,7 +19,7 @@ spec:
         - key: kubernetes.io/hostname
           operator: In
           values:
-          - desktop-worker
+            - desktop-worker
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -42,4 +42,4 @@ spec:
         - key: kubernetes.io/hostname
           operator: In
           values:
-          - desktop-worker
+            - desktop-worker
