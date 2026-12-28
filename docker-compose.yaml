@@ -1,0 +1,59 @@
+services:
+  minio1:
+    container_name: minio1
+    hostname: minio1
+    image: loind31/minio:v0
+    volumes:
+      - minio1:/data
+    command: /workspace/minio server http://minio{1...2}/data/{1...2} --console-address ":9001"
+  
+  minio2:
+    container_name: minio2
+    hostname: minio2
+    image: loind31/minio:v0
+    volumes:
+      - minio2:/data
+    command: /workspace/minio server http://minio{1...2}/data/{1...2} --console-address ":9001"
+
+  nginx:
+    image: nginx:1.27-alpine
+    hostname: nginx
+    container_name: nginx
+    volumes:
+      - ./config/minio/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    depends_on:
+      - minio1
+      - minio2
+  prometheus:
+    image: loind31/prometheus:3.17
+    hostname: prometheus
+    container_name: prometheus
+    ports:
+      - 9090:9090
+    command: 
+      - /workspace/prometheus/prometheus
+      - --config.file=/workspace/prometheus/config/prometheus.yml
+      - --storage.tsdb.path=/workspace/prometheus/data
+    volumes:
+      - ./config/prometheus:/workspace/prometheus/config:ro
+      - prometheus:/workspace/prometheus/data
+  grafana:
+    image: grafana/grafana:11.6.9
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
+    volumes:
+      - grafana_data:/var/lib/grafana
+volumes:
+  minio1:
+  minio2:
+  grafana_data:
+  prometheus:
