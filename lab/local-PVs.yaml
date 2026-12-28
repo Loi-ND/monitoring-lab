@@ -19,7 +19,7 @@ spec:
         - key: kubernetes.io/hostname
           operator: In
           values:
-          - desktop-worker
+            - desktop-worker
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -42,4 +42,32 @@ spec:
         - key: kubernetes.io/hostname
           operator: In
           values:
-          - desktop-worker
+            - desktop-worker
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio1-pvc
+  namespace: minio
+spec:
+  storageClassName: local-storage
+  resources:
+    requests:
+      storage: 5Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio2-pvc
+  namespace: minio
+spec:
+  storageClassName: local-storage
+  resources:
+    requests:
+      storage: 5Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
