@@ -1,0 +1,6 @@
+FROM ubuntu:24.04
+
+RUN mkdir /workspace
+COPY alertmanager /workspace/alertmanager
+RUN mkdir /workspace/alertmanager/data
+WORKDIR /workspace/alertmanager

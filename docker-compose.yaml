@@ -40,6 +40,20 @@ services:
     volumes:
       - ./config/prometheus:/workspace/prometheus/config:ro
       - prometheus:/workspace/prometheus/data
+
+  alertmanager:
+    image: loind31/alertmanager:0.35.1
+    hostname: alertmanager
+    container_name: alertmanager
+    ports:
+      - 9093:9093
+    command:
+      - /workspace/alertmanager/alertmanager
+      - --config.file=/workspace/alertmanager/config/alertmanager.yml 
+      - --storage.path=/workspace/alertmanager/data
+    volumes:
+      - ./config/alertmanager:/workspace/alertmanager/config:ro
+      - alertmanager:/workspace/alertmanager/data
   grafana:
     image: grafana/grafana:11.6.9
     container_name: grafana
@@ -57,3 +71,4 @@ volumes:
   minio2:
   grafana_data:
   prometheus:
+  alertmanager:
