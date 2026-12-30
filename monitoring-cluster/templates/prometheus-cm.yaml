@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.prometheus.configMapName }}
+  namespace: {{ .Values.namespace }}
+data:
+  minio-alerts.yml: |
+    groups:
+      - name: minio-cluster-alerts
+        rules:
+          - alert: MinIONodeDown
+            expr: up{job="minio-node"} == 0
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "MinIO node is down"
+              description: "MinIO node {{ "{{" }} $labels.instance {{ "}}" }} is unreachable."
+
+          - alert: MinIOStorageUsageHigh
+            expr: |
+              (
+                sum by (cluster) (minio_cluster_capacity_usable_total_bytes{job="minio-cluster"})
+                -
+                sum by (cluster) (minio_cluster_capacity_usable_free_bytes{job="minio-cluster"})
+              )
+              /
+              sum by (cluster) (minio_cluster_capacity_usable_total_bytes{job="minio-cluster"})
+              * 100 > 80
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "MinIO cluster storage usage is high"
+              description: "MinIO storage usage is above 80% on cluster {{ "{{" }} $labels.cluster {{ "}}" }}."
+
+          - alert: MinIOStorageUsageCritical
+            expr: |
+              (
+                sum by (cluster) (minio_cluster_capacity_usable_total_bytes{job="minio-cluster"})
+                -
+                sum by (cluster) (minio_cluster_capacity_usable_free_bytes{job="minio-cluster"})
+              )
+              /
+              sum by (cluster) (minio_cluster_capacity_usable_total_bytes{job="minio-cluster"})
+              * 100 > 90
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "MinIO cluster storage usage is critical"
+              description: "MinIO storage usage is above 90% on cluster {{ "{{" }} $labels.cluster {{ "}}" }}."
+  
+  prometheus.yml: |
+    # my global config
+    global:
+      scrape_interval: 1s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+      evaluation_interval: 15s # Evaluate rules every 15 seconds. The default is every 1 minute.
+      # scrape_timeout is set to the global default (10s).
+
+    # Alertmanager configuration
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets:
+              - {{ .Values.alertmanager.serviceName }}-0.{{ .Values.alertmanager.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.alertmanager.port }}
+
+    # Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
+    rule_files:
+      - "rules/minio-alerts.yml"
+
+    # A scrape configuration containing exactly one endpoint to scrape:
+    # Here it's Prometheus itself.
+    scrape_configs:
+      - job_name: "minio-cluster"
+        metrics_path: /minio/v2/metrics/cluster
+        scheme: http
+        bearer_token_file: /workspace/prometheus/config/bearer_token_file
+        static_configs:
+          - targets:
+              - {{ .Values.nginx.serviceName }}:{{ .Values.nginx.apiPort }}
+              - {{ .Values.minio.serviceName }}-0.{{ .Values.minio.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.minio.apiPort }}
+              - {{ .Values.minio.serviceName }}-1.{{ .Values.minio.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.minio.apiPort }}
+            labels:
+              cluster: "minio-cluster"
+
+      # MinIO node monitoring
+      - job_name: "minio-node"
+        metrics_path: /minio/v2/metrics/node
+        scheme: http
+        bearer_token_file: /workspace/prometheus/config/bearer_token_file
+        static_configs:
+          - targets:
+              - {{ .Values.nginx.serviceName }}:{{ .Values.nginx.apiPort }}
+              - {{ .Values.minio.serviceName }}-0.{{ .Values.minio.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.minio.apiPort }}
+              - {{ .Values.minio.serviceName }}-1.{{ .Values.minio.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.minio.apiPort }}
+            labels:
+              cluster: "minio-cluster"
+
+      # MinIO bucket monitoring
+      - job_name: "minio-bucket"
+        metrics_path: /minio/v2/metrics/bucket
+        scheme: http
+        bearer_token_file: /workspace/prometheus/config/bearer_token_file
+        static_configs:
+          - targets:
+              - {{ .Values.nginx.serviceName }}:{{ .Values.nginx.apiPort }}
+              - {{ .Values.minio.serviceName }}-0.{{ .Values.minio.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.minio.apiPort }}
+              - {{ .Values.minio.serviceName }}-1.{{ .Values.minio.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.minio.apiPort }}
+            labels:
+              cluster: "minio-cluster"
