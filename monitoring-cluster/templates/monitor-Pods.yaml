@@ -1,0 +1,183 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.grafana.serviceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - port: {{ .Values.grafana.port }}
+      targetPort: {{ .Values.grafana.port }}
+      protocol: TCP
+      name: {{ .Values.grafana.serviceName }}
+  selector:
+    app: {{ .Values.grafana.label }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.prometheus.serviceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - port: {{ .Values.prometheus.port }}
+      targetPort: {{ .Values.prometheus.port }}
+      protocol: TCP
+      name: {{ .Values.prometheus.serviceName }}
+  selector:
+    app: {{ .Values.prometheus.label }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.alertmanager.serviceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - port: {{ .Values.alertmanager.port }}
+      targetPort: {{ .Values.alertmanager.port }}
+      protocol: TCP
+      name: {{ .Values.alertmanager.serviceName }}
+  selector:
+    app: {{ .Values.alertmanager.label }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.grafana.serviceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Values.grafana.label }}
+  serviceName: {{ .Values.grafana.serviceName }}
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.grafana.label }}
+    spec:
+      containers:
+        - name: {{ .Values.grafana.serviceName }}
+          image: {{ .Values.grafana.image }}
+          ports:
+            - containerPort: {{ .Values.grafana.port }}
+              name: dashboard
+          volumeMounts:
+            - name: grafana-data
+              mountPath: /var/lib/grafana
+  volumeClaimTemplates:
+    - metadata:
+        name: grafana-data
+      spec:
+        storageClassName: {{ .Values.storage.className }}
+        accessModes: 
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.prometheus.serviceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Values.prometheus.label }}
+  serviceName: {{ .Values.prometheus.serviceName }}
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.prometheus.label }}
+    spec:
+      containers:
+        - name: {{ .Values.prometheus.serviceName }}
+          image: {{ .Values.prometheus.image }}
+          args:
+            - /workspace/prometheus/prometheus
+            - --config.file=/workspace/prometheus/config/prometheus.yml
+            - --storage.tsdb.path=/workspace/prometheus/data 
+          ports:
+            - containerPort: {{ .Values.prometheus.port }}
+              name: api
+          volumeMounts:
+            - name: prometheus-data
+              mountPath: /workspace/prometheus/data
+            - name: prometheus-volume
+              mountPath: /workspace/prometheus/config/rules/minio-alerts.yml
+              subPath: minio-alerts.yml
+              readOnly: true
+            - name: prometheus-volume
+              mountPath: /workspace/prometheus/config/prometheus.yml
+              subPath: prometheus.yml
+              readOnly: true
+      volumes:
+        - name: prometheus-volume
+          configMap:
+            name: {{ .Values.prometheus.configMapName }}
+  volumeClaimTemplates:
+    - metadata:
+        name: prometheus-data
+      spec:
+        storageClassName: {{ .Values.storage.className }}
+        accessModes: 
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.alertmanager.serviceName }}
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Values.alertmanager.label }}
+  serviceName: {{ .Values.alertmanager.serviceName }}
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.alertmanager.label }}
+    spec:
+      containers:
+        - name: {{ .Values.alertmanager.serviceName }}
+          image: {{ .Values.alertmanager.image }}
+          args:
+            - /workspace/alertmanager/alertmanager
+            - --config.file=/workspace/alertmanager/config/alertmanager.yml 
+            - --storage.path=/workspace/alertmanager/data
+          ports:
+            - containerPort: {{ .Values.alertmanager.port }}
+              name: api
+          volumeMounts:
+            - name: alertmanager-data
+              mountPath: /workspace/alertmanager/data
+            - name: alertmanager-volume
+              mountPath: /workspace/alertmanager/config/alertmanager.yml
+              subPath: alertmanager.yml
+              readOnly: true
+      volumes:
+        - name: alertmanager-volume
+          configMap:
+            name: {{ .Values.alertmanager.configMapName }}
+  volumeClaimTemplates:
+    - metadata:
+        name: alertmanager-data
+      spec:
+        storageClassName: {{ .Values.storage.className }}
+        accessModes: 
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi

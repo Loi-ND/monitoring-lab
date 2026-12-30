@@ -1,0 +1,6 @@
+FROM ubuntu:24.04
+
+RUN mkdir /workspace
+COPY prometheus /workspace/prometheus
+RUN mkdir /workspace/prometheus/data
+WORKDIR /workspace/prometheus

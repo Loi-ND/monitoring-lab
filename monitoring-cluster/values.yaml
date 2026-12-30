@@ -1,13 +1,39 @@
-storageNode: desktop-worker
-storageClassName: local-storage
-
 namespace: minio
-minioLabel: minio
-minioServiceName: minio-node
-nginxLabel: nginx
-nginxServiceName: minio-lb
+storage:
+  node: desktop-worker
+  className: local-storage
 
-minioImage: loind31/minio:v0
-nginxImage: nginx:1.27-alpine
+minio:
+  label: minio
+  serviceName: minio
+  image: loind31/minio:v0
+  apiPort: 9000
+  consolePort: 9001
 
-nginxCmName: nginx-conf
+nginx:
+  label: nginx
+  serviceName: nginx
+  image: nginx:1.27-alpine
+  configMapName: nginx-cm
+  apiPort: 9000
+  consolePort: 9001
+
+grafana:
+  serviceName: grafana
+  label: grafana
+  image: grafana/grafana:11.6.9
+  port: 3000
+
+prometheus:
+  serviceName: prometheus
+  label: prometheus
+  image: loind31/prometheus:3.17
+  configMapName: prometheus-cm
+  port: 9090
+
+alertmanager:
+  serviceName: alertmanager
+  label: alertmanager
+  image: loind31/alertmanager:0.35.1
+  configMapName: alertmanager-cm
+  port: 9093

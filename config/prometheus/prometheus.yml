@@ -1,0 +1,57 @@
+# my global config
+global:
+  scrape_interval: 1s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+  evaluation_interval: 15s # Evaluate rules every 15 seconds. The default is every 1 minute.
+  # scrape_timeout is set to the global default (10s).
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+# Load rules once and periodically evaluate them according to the global 'evaluation_interval'.
+rule_files:
+  - "rules/minio-alerts.yml"
+
+# A scrape configuration containing exactly one endpoint to scrape:
+# Here it's Prometheus itself.
+scrape_configs:
+  - job_name: "minio-cluster"
+    metrics_path: /minio/v2/metrics/cluster
+    scheme: http
+    bearer_token_file: /workspace/prometheus/config/bearer_token_file
+    static_configs:
+      - targets:
+          - nginx:9000
+          - minio1:9000
+          - minio2:9000
+        labels:
+          cluster: "minio-cluster"
+
+  # MinIO node monitoring
+  - job_name: "minio-node"
+    metrics_path: /minio/v2/metrics/node
+    scheme: http
+    bearer_token_file: /workspace/prometheus/config/bearer_token_file
+    static_configs:
+      - targets:
+          - nginx:9000
+          - minio1:9000
+          - minio2:9000
+        labels:
+          cluster: "minio-cluster"
+
+  # MinIO bucket monitoring
+  - job_name: "minio-bucket"
+    metrics_path: /minio/v2/metrics/bucket
+    scheme: http
+    bearer_token_file: /workspace/prometheus/config/bearer_token_file
+    static_configs:
+      - targets:
+          - nginx:9000
+          - minio1:9000
+          - minio2:9000
+        labels:
+          cluster: "minio-cluster"
