@@ -1,6 +1,6 @@
 # Prometheus Lab
 
-Repository thực hành triển khai MinIO, Prometheus, Alertmanager và Grafana bằng Docker Compose, manifest Kubernetes hoặc Helm.
+Repository thực hành triển khai MinIO, Prometheus, Alertmanager và Grafana bằng Docker Compose, manifest Kubernetes hoặc Helm. [Link báo cáo](https://docs.google.com/document/d/1WcrCL0SD0_YOI6pvMPpkIsfL9CH95ZV-EGd-oQLiYjA/edit?usp=sharing)
 
 ## Kiến trúc
 
