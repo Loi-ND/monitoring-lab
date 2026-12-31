@@ -109,3 +109,5 @@ data:
               - {{ .Values.minio.serviceName }}-1.{{ .Values.minio.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:{{ .Values.minio.apiPort }}
             labels:
               cluster: "minio-cluster"
+  bearer_token_file: |
+    eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwcm9tZXRoZXVzIiwic3ViIjoiWGt1NHVlMHNPNEdJYWF0bk9SbFIiLCJleHAiOjQ5NTIyMTk2MDF9.T0UcW45dPpHSNa84UwjBdS9VHsJY53_0fUDQjLQpHCmZ7WXmWPBVImA231Ko2UuVgWlJMUfC6HeYxCXXfgJHJA

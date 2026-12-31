@@ -23,6 +23,7 @@ grafana:
   label: grafana
   image: grafana/grafana:11.6.9
   port: 3000
+  configMapName: grafana-cm
 
 prometheus:
   serviceName: prometheus
