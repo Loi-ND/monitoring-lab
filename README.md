@@ -287,6 +287,8 @@ Bearer token scrape của MinIO được lưu trong:
 
 Alertmanager mặc định đang cấu hình webhook tại `http://127.0.0.1:5001/`. Khi triển khai trong Kubernetes, địa chỉ này trỏ tới chính Pod Alertmanager và cần thay bằng webhook thực tế nếu muốn nhận cảnh báo bên ngoài.
 
+Đọc thêm hướng dẫn thiết kế và mở rộng monitoring service Kubernetes tại [grafana-prometheus-k8s.md](./grafana-prometheus-k8s.md).
+
 ## Sự cố thường gặp
 
 ### PV hoặc PVC không chuyển sang `Bound`
