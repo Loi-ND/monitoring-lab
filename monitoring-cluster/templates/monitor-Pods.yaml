@@ -68,6 +68,9 @@ spec:
           ports:
             - containerPort: {{ .Values.grafana.port }}
               name: dashboard
+          envFrom:
+            - configMapRef:
+                name: {{ .Values.grafana.configMapName }}
           volumeMounts:
             - name: grafana-data
               mountPath: /var/lib/grafana
@@ -118,6 +121,10 @@ spec:
             - name: prometheus-volume
               mountPath: /workspace/prometheus/config/prometheus.yml
               subPath: prometheus.yml
+              readOnly: true
+            - name: prometheus-volume
+              mountPath: /workspace/prometheus/config/bearer_token_file
+              subPath: bearer_token_file
               readOnly: true
       volumes:
         - name: prometheus-volume

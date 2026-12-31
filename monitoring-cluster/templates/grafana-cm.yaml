@@ -1,0 +1,9 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: {{ .Values.grafana.configMapName }}
+  namespace: {{ .Values.namespace }}
+data:
+  GF_SECURITY_ADMIN_USER: admin
+  GF_SECURITY_ADMIN_PASSWORD: admin
+  GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
